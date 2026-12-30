@@ -49,12 +49,22 @@ public static class CommonUtils
 
     public static bool IsCallbackValid(string username, string password, string authorization)
     {
+        if (authorization is null)
+        {
+            return false;
+        }
+
         string sha256 = CalculateSha256(new Dictionary<string, string>
         {
             { ClientConstants.USERNAME, username },
             { ClientConstants.PASSWORD, password }
         });
 
-        return sha256.Equals(authorization, StringComparison.OrdinalIgnoreCase);
+        // Compare in constant time: the digest is derived from the webhook secret, so a comparison
+        // that returns at the first differing character leaks how much of a guess was correct.
+        // Lower-casing first keeps the existing acceptance of an upper-case digest.
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.ASCII.GetBytes(sha256.ToLowerInvariant()),
+            Encoding.ASCII.GetBytes(authorization.ToLowerInvariant()));
     }
 }

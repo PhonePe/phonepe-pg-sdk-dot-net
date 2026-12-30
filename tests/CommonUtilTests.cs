@@ -83,4 +83,67 @@ public class CommonUtilsTests
         Assert.That(result, Is.EqualTo(expected));
     }
 
+    [Test]
+    public void IsCallbackValid_Accepts_Authorization_Matching_The_Credentials()
+    {
+        const string username = "merchantUser";
+        const string password = "merchantPassword";
+        string authorization = CommonUtils.CalculateSha256(new Dictionary<string, string>
+        {
+            { ClientConstants.USERNAME, username },
+            { ClientConstants.PASSWORD, password }
+        });
+
+        Assert.That(CommonUtils.IsCallbackValid(username, password, authorization), Is.True);
+    }
+
+    [Test]
+    public void IsCallbackValid_Accepts_An_Upper_Case_Authorization()
+    {
+        const string username = "merchantUser";
+        const string password = "merchantPassword";
+        string authorization = CommonUtils.CalculateSha256(new Dictionary<string, string>
+        {
+            { ClientConstants.USERNAME, username },
+            { ClientConstants.PASSWORD, password }
+        });
+
+        Assert.That(CommonUtils.IsCallbackValid(username, password, authorization.ToUpperInvariant()), Is.True);
+    }
+
+    [Test]
+    public void IsCallbackValid_Rejects_An_Authorization_Differing_In_One_Character()
+    {
+        const string username = "merchantUser";
+        const string password = "merchantPassword";
+        string authorization = CommonUtils.CalculateSha256(new Dictionary<string, string>
+        {
+            { ClientConstants.USERNAME, username },
+            { ClientConstants.PASSWORD, password }
+        });
+        char first = authorization[0];
+        string tampered = (first == 'a' ? "b" : "a") + authorization.Substring(1);
+
+        Assert.That(CommonUtils.IsCallbackValid(username, password, tampered), Is.False);
+    }
+
+    [Test]
+    public void IsCallbackValid_Rejects_An_Authorization_For_Other_Credentials()
+    {
+        string authorization = CommonUtils.CalculateSha256(new Dictionary<string, string>
+        {
+            { ClientConstants.USERNAME, "merchantUser" },
+            { ClientConstants.PASSWORD, "anotherPassword" }
+        });
+
+        Assert.That(CommonUtils.IsCallbackValid("merchantUser", "merchantPassword", authorization), Is.False);
+    }
+
+    [Test]
+    public void IsCallbackValid_Rejects_A_Missing_Or_Empty_Authorization()
+    {
+        Assert.That(CommonUtils.IsCallbackValid("merchantUser", "merchantPassword", null!), Is.False);
+        Assert.That(CommonUtils.IsCallbackValid("merchantUser", "merchantPassword", ""), Is.False);
+    }
+
 }
